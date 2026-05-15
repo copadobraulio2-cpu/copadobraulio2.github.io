@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Desempeño — ACI Group 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --bg2: #161b27; --bg3: #1d2333;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #f0f2f8; --text2: #8b92a8; --text3: #5a6075;
+    --green: #22d3a0; --green-bg: rgba(34,211,160,0.1); --green-border: rgba(34,211,160,0.25);
+    --amber: #f5a623; --amber-bg: rgba(245,166,35,0.1); --amber-border: rgba(245,166,35,0.25);
+    --blue: #5b9cf6; --blue-bg: rgba(91,156,246,0.1); --blue-border: rgba(91,156,246,0.25);
+    --red: #f06b6b; --red-bg: rgba(240,107,107,0.1);
+    --radius: 10px; --radius-lg: 14px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .topbar {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 12px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+  .topbar-title { font-size: 15px; font-weight: 500; }
+  .topbar-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .topbar-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-family:'DM Mono',monospace; padding:4px 10px; border-radius:6px; border:1px solid var(--border2); color:var(--text2); background:var(--bg3); }
+  .badge.live { border-color:var(--green-border); color:var(--green); background:var(--green-bg); }
+
+  .main { padding: 28px 32px; max-width: 1200px; margin: 0 auto; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:18px 20px; transition:border-color .2s; }
+  .kpi:hover { border-color:var(--border2); }
+  .kpi-label { font-size:11px; color:var(--text3); font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px; }
+  .kpi-val { font-size:28px; font-weight:600; letter-spacing:-.03em; margin-bottom:6px; }
+  .kpi-val.green{color:var(--green)} .kpi-val.amber{color:var(--amber)} .kpi-val.blue{color:var(--blue)}
+  .kpi-badge { display:inline-block; font-size:10px; padding:2px 8px; border-radius:20px; font-family:'DM Mono',monospace; }
+  .kpi-badge.ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+  .kpi-badge.warn{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+  .kpi-badge.info{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+
+  .chart-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  @media(max-width:700px){.chart-row{grid-template-columns:1fr}}
+  .panel { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px 22px; }
+  .panel-title { font-size:13px; font-weight:500; color:var(--text2); margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; }
+  .panel-title span { font-size:11px; color:var(--text3); font-family:'DM Mono',monospace; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:10px; font-size:11px; color:var(--text2); }
+  .legend-item { display:flex; align-items:center; gap:5px; }
+  .legend-dot { width:8px; height:8px; border-radius:2px; }
+
+  .section-title {
+    font-size:11px; font-family:'DM Mono',monospace; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--text3); margin:28px 0 14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .table-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:20px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead tr { background:var(--bg3); }
+  th { padding:11px 16px; text-align:left; font-size:10px; font-family:'DM Mono',monospace; text-transform:uppercase; letter-spacing:.07em; color:var(--text3); border-bottom:1px solid var(--border); white-space:nowrap; }
+  td { padding:10px 16px; border-bottom:1px solid var(--border); color:var(--text); white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:rgba(255,255,255,0.02); }
+  .total-row td { background:var(--bg3); font-weight:500; }
+
+  .pill { display:inline-block; font-size:11px; font-family:'DM Mono',monospace; padding:2px 9px; border-radius:20px; font-weight:500; }
+  .pill-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+  .pill-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+  .pill-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+  .pill-gray{background:var(--bg3);color:var(--text3);border:1px solid var(--border)}
+
+  .spark-row { margin-bottom:12px; }
+  .spark-label { display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-bottom:5px; }
+  .spark-val { font-family:'DM Mono',monospace; color:var(--text); font-weight:500; }
+  .spark-bg { background:var(--bg3); border-radius:4px; height:6px; width:100%; }
+  .spark-fill { height:6px; border-radius:4px; }
+
+  .footer { text-align:center; padding:24px; font-size:11px; color:var(--text3); border-top:1px solid var(--border); font-family:'DM Mono',monospace; margin-top:32px; }
+  @media(max-width:600px){.topbar{padding:12px 16px}.main{padding:16px}th,td{padding:8px 10px;font-size:11px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="topbar-title">Dashboard de Desempeño · ACI Group</div>
+      <div class="topbar-sub">Gerencia 5 — Soporte a la Operación · BPO/SLA</div>
+    </div>
+  </div>
+  <div class="topbar-badges">
+    <span class="badge live">● Activo</span>
+    <span class="badge">Año 2026</span>
+    <span class="badge">Meta ≥ 9.50</span>
+    <span class="badge">6 proyectos</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Promedio ACI</div><div class="kpi-val green">9.81</div><span class="kpi-badge ok">✓ Sobre meta</span></div>
+    <div class="kpi"><div class="kpi-label">Mejor mes</div><div class="kpi-val blue">Marzo</div><div style="font-size:11px;color:var(--text2);margin-top:4px">9.83 promedio</div></div>
+    <div class="kpi"><div class="kpi-label">Proyectos activos</div><div class="kpi-val blue">5</div><span class="kpi-badge info">+ 1 en capacitación</span></div>
+    <div class="kpi"><div class="kpi-label">Recursos evaluados</div><div class="kpi-val">18</div><div style="font-size:11px;color:var(--text2);margin-top:4px">en 5 proyectos</div></div>
+    <div class="kpi"><div class="kpi-label">Mejor proyecto</div><div class="kpi-val green" style="font-size:20px;margin-top:4px">VIP's</div><span class="kpi-badge ok">10.00 / 10</span></div>
+    <div class="kpi"><div class="kpi-label">Proyecto más bajo</div><div class="kpi-val amber" style="font-size:20px;margin-top:4px">Aplicativos</div><span class="kpi-badge warn">9.54 Q1</span></div>
+  </div>
+
+  <div class="chart-row">
+    <div class="panel">
+      <div class="panel-title">Evolución mensual por proyecto <span>Ene–Abr 2026</span></div>
+      <div class="legend" id="legendLine"></div>
+      <div style="position:relative;height:220px"><canvas id="lineChart" role="img" aria-label="Evolución mensual por proyecto enero a abril 2026"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Promedio Q1 por proyecto <span>Ene–Mar 2026</span></div>
+      <div style="position:relative;height:250px"><canvas id="barChart" role="img" aria-label="Promedio Q1 por proyecto 2026"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-title">Desempeño abril 2026 — por proyecto</div>
+  <div class="panel" style="margin-bottom:20px" id="sparkPanel"></div>
+
+  <div class="section-title">Evaluación individual — Tasación (9 recursos)</div>
+  <div class="table-wrap">
+    <table><thead><tr><th>Recurso</th><th>Enero</th><th>Febrero</th><th>Marzo</th><th>Prom. Q1</th><th>Abril</th><th>Estatus</th></tr></thead>
+    <tbody id="bodyTasacion"></tbody></table>
+  </div>
+
+  <div class="section-title">Evaluación individual — Jobs</div>
+  <div class="table-wrap">
+    <table><thead><tr><th>Recurso</th><th>Enero</th><th>Febrero</th><th>Marzo</th><th>Prom. Q1</th><th>Abril</th><th>Nota</th></tr></thead>
+    <tbody id="bodyJobs"></tbody></table>
+  </div>
+
+  <div class="section-title">Resumen consolidado — todos los proyectos</div>
+  <div class="table-wrap">
+    <table><thead><tr><th>Proyecto</th><th>ID</th><th>Recursos</th><th>Enero</th><th>Febrero</th><th>Marzo</th><th>Prom. Q1</th><th>Abril</th><th>Estatus</th></tr></thead>
+    <tbody id="bodyResumen"></tbody></table>
+  </div>
+
+  <div class="footer">ACI Group · Gerencia 5 Soporte a la Operación · Dashboard 2026 · Periodo Enero–Abril 2026</div>
+</div>
+
+<script>
+const META=9.50;
+const COLORES=['#22d3a0','#5b9cf6','#a78bfa','#f5a623','#f06b6b'];
+const proyectos=[
+  {nombre:"Tasación",id:"0540",recursos:9,ene:9.74,feb:9.77,mar:9.72,q1:9.74,abr:9.74},
+  {nombre:"Jobs",id:"1008",recursos:4,ene:9.83,feb:9.69,mar:9.96,q1:9.83,abr:10.00},
+  {nombre:"QA",id:"1006",recursos:1,ene:9.93,feb:9.68,mar:9.93,q1:9.85,abr:9.75},
+  {nombre:"VIP's",id:"1006",recursos:2,ene:10,feb:10,mar:10,q1:10.00,abr:10.00},
+  {nombre:"Aplicativos",id:"4276",recursos:3,ene:9.56,feb:9.52,mar:9.55,q1:9.54,abr:9.56},
+];
+const tasacion=[
+  {n:"Uriel García González",ene:9.84,feb:9.98,mar:9.82,q1:9.88,abr:9.91},
+  {n:"Esaú David Robles González",ene:9.76,feb:9.48,mar:9.76,q1:9.62,abr:9.57},
+  {n:"Marcela Castillo Noriega",ene:9.61,feb:9.60,mar:9.43,q1:9.55,abr:9.52},
+  {n:"Gilberto Yibran Prado",ene:9.67,feb:9.81,mar:9.31,q1:9.60,abr:9.35},
+  {n:"Edgar Javier Salazar",ene:9.85,feb:9.99,mar:9.86,q1:9.90,abr:10.00},
+  {n:"Manuel Adrián Jiménez",ene:9.71,feb:9.35,mar:9.62,q1:9.56,abr:9.98},
+  {n:"José Antonio Núñez",ene:9.73,feb:9.96,mar:9.82,q1:9.84,abr:9.88},
+  {n:"Julio César Ruiz",ene:9.98,feb:9.98,mar:10,q1:9.99,abr:10.00},
+  {n:"Héctor Uriel Reyes",ene:9.50,feb:9.77,mar:9.86,q1:9.71,abr:9.45},
+];
+const jobs=[
+  {n:"Oscar Sánchez Soto",ene:9.50,feb:9.38,mar:9.87,q1:9.58,abr:10.00,nota:""},
+  {n:"María de la Luz Gaytán",ene:10,feb:9.75,mar:10,q1:10,abr:10.00,nota:""},
+  {n:"Uriel Ismael Torres",ene:10,feb:10,mar:10,q1:10,abr:10.00,nota:""},
+  {n:"Daniel Ramírez Canuto",ene:null,feb:null,mar:null,q1:null,abr:10.00,nota:"Ingreso 13/01/2026"},
+];
+
+function fmt(v){
+  if(v===null||v===undefined)return'<span class="pill pill-gray">—</span>';
+  if(v>=9.80)return`<span class="pill pill-green">${v.toFixed(2)}</span>`;
+  if(v>=META)return`<span class="pill pill-blue">${v.toFixed(2)}</span>`;
+  return`<span class="pill pill-amber">${v.toFixed(2)}</span>`;
+}
+function status(v){
+  if(v===null)return'<span class="pill pill-gray">Sin datos</span>';
+  if(v>=9.90)return'<span class="pill pill-green">Excelente</span>';
+  if(v>=9.80)return'<span class="pill pill-green">Muy bueno</span>';
+  if(v>=META)return'<span class="pill pill-blue">Cumple meta</span>';
+  return'<span class="pill pill-amber">Por revisar</span>';
+}
+
+const bt=document.getElementById('bodyTasacion');
+tasacion.forEach(r=>{bt.innerHTML+=`<tr><td>${r.n}</td><td>${fmt(r.ene)}</td><td>${fmt(r.feb)}</td><td>${fmt(r.mar)}</td><td>${fmt(r.q1)}</td><td>${fmt(r.abr)}</td><td>${status(r.abr)}</td></tr>`;});
+bt.innerHTML+=`<tr class="total-row"><td>Promedio Tasación</td><td>${fmt(9.74)}</td><td>${fmt(9.77)}</td><td>${fmt(9.72)}</td><td>${fmt(9.74)}</td><td>${fmt(9.74)}</td><td>${status(9.74)}</td></tr>`;
+
+const bj=document.getElementById('bodyJobs');
+jobs.forEach(r=>{bj.innerHTML+=`<tr><td>${r.n}</td><td>${fmt(r.ene)}</td><td>${fmt(r.feb)}</td><td>${fmt(r.mar)}</td><td>${fmt(r.q1)}</td><td>${fmt(r.abr)}</td><td><span class="pill pill-gray">${r.nota||'—'}</span></td></tr>`;});
+bj.innerHTML+=`<tr class="total-row"><td>Promedio Jobs</td><td>${fmt(9.83)}</td><td>${fmt(9.69)}</td><td>${fmt(9.96)}</td><td>${fmt(9.83)}</td><td>${fmt(10)}</td><td>${status(10)}</td></tr>`;
+
+const br=document.getElementById('bodyResumen');
+proyectos.forEach(p=>{br.innerHTML+=`<tr><td><strong>${p.nombre}</strong></td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)">${p.id}</td><td style="text-align:center">${p.recursos}</td><td>${fmt(p.ene)}</td><td>${fmt(p.feb)}</td><td>${fmt(p.mar)}</td><td>${fmt(p.q1)}</td><td>${fmt(p.abr)}</td><td>${status(p.abr)}</td></tr>`;});
+br.innerHTML+=`<tr class="total-row"><td>Promedio ACI Group</td><td colspan="2"></td><td>${fmt(9.81)}</td><td>${fmt(9.73)}</td><td>${fmt(9.83)}</td><td>${fmt(9.79)}</td><td>${fmt(9.81)}</td><td>${status(9.81)}</td></tr>`;
+
+const sp=document.getElementById('sparkPanel');
+proyectos.forEach((p,i)=>{
+  const pct=((p.abr/10)*100).toFixed(1);
+  const col=p.abr>=9.80?'#22d3a0':p.abr>=META?'#5b9cf6':'#f5a623';
+  sp.innerHTML+=`<div class="spark-row"><div class="spark-label"><span>${p.nombre}</span><span class="spark-val">${p.abr.toFixed(2)}</span></div><div class="spark-bg"><div class="spark-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
+});
+
+const ll=document.getElementById('legendLine');
+proyectos.forEach((p,i)=>{ll.innerHTML+=`<span class="legend-item"><span class="legend-dot" style="background:${COLORES[i]}"></span>${p.nombre}</span>`;});
+
+new Chart(document.getElementById('lineChart'),{
+  type:'line',
+  data:{labels:['Ene','Feb','Mar','Abr'],datasets:proyectos.map((p,i)=>({label:p.nombre,data:[p.ene,p.feb,p.mar,p.abr],borderColor:COLORES[i],backgroundColor:COLORES[i]+'18',tension:0.35,pointRadius:5,pointHoverRadius:7,borderWidth:2,fill:false}))},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1d2333',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#f0f2f8',bodyColor:'#8b92a8'}},scales:{y:{min:9.20,max:10.10,ticks:{color:'#5a6075',font:{size:11},callback:v=>v.toFixed(1)},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}},x:{ticks:{color:'#5a6075',font:{size:11}},grid:{display:false},border:{display:false}}}}
+});
+
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{labels:proyectos.map(p=>p.nombre),datasets:[{label:'Prom. Q1',data:proyectos.map(p=>p.q1),backgroundColor:proyectos.map(p=>p.q1>=9.80?'#22d3a040':p.q1>=META?'#5b9cf640':'#f5a62340'),borderColor:proyectos.map(p=>p.q1>=9.80?'#22d3a0':p.q1>=META?'#5b9cf6':'#f5a623'),borderWidth:1.5,borderRadius:6}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1d2333',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#f0f2f8',bodyColor:'#8b92a8'}},scales:{y:{min:9.20,max:10.10,ticks:{color:'#5a6075',font:{size:11},callback:v=>v.toFixed(1)},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}},x:{ticks:{color:'#5a6075',font:{size:11},autoSkip:false},grid:{display:false},border:{display:false}}}}
+});
+</script>
+</body>
+</html>
